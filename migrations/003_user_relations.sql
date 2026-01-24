@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS "userProfile" (
 -- ONE-TO-MANY: User Favourites
 -- Each user can have MANY favourite books
 -- Each favourite belongs to ONE user
-CREATE TABLE IF NOT EXISTS "userFavourite" (
+CREATE TABLE IF NOT EXISTS "userfavourites" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     "userId" TEXT NOT NULL REFERENCES "user"("id") ON DELETE CASCADE,
     "bookId" INTEGER NOT NULL REFERENCES "books"("id") ON DELETE CASCADE,
@@ -32,8 +32,8 @@ CREATE TABLE IF NOT EXISTS "userFavourite" (
 
 -- Indexes
 CREATE INDEX IF NOT EXISTS "idx_userProfile_userId" ON "userProfile"("userId");
-CREATE INDEX IF NOT EXISTS "idx_userFavourite_userId" ON "userFavourite"("userId");
-CREATE INDEX IF NOT EXISTS "idx_userFavourite_bookId" ON "userFavourite"("bookId");
+CREATE INDEX IF NOT EXISTS "idx_userfavourites_userId" ON "userfavourites"("userId");
+CREATE INDEX IF NOT EXISTS "idx_userfavourites_bookId" ON "userfavourites"("bookId");
 
 -- Trigger for userProfile updated_at
 DROP TRIGGER IF EXISTS set_userProfile_timestamp ON "userProfile";
@@ -48,7 +48,7 @@ CREATE TRIGGER set_userProfile_timestamp BEFORE UPDATE ON "userProfile"
 --   Enforced by: UNIQUE constraint on userId
 --
 -- ONE-TO-MANY:
---   user (1) ←→ (N) userFavourite
+--   user (1) ←→ (N) userfavourites
 --   One user can have many favourites
 --
 -- MANY-TO-MANY (existing):
