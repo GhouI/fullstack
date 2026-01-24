@@ -1,14 +1,6 @@
 // Main API SDK entry point
 
-import {
-  booksResource,
-  authorsResource,
-  collectionsResource,
-  reviewsResource,
-  profilesResource,
-  favouritesResource,
-  statsResource,
-} from './resources';
+import { booksResource, statsResource } from './resources';
 
 /**
  * Unified API object for all resources
@@ -29,11 +21,6 @@ import {
  */
 export const api = {
   books: booksResource,
-  authors: authorsResource,
-  collections: collectionsResource,
-  reviews: reviewsResource,
-  profiles: profilesResource,
-  favourites: favouritesResource,
   stats: statsResource,
 };
 
