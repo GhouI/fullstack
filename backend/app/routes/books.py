@@ -1,11 +1,13 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, g
 from app import db
 from app.models.book import Book
+from app.auth_middleware import require_auth
 
 books_bp = Blueprint('books', __name__)
 
 
 @books_bp.route('/books', methods=['GET'])
+@require_auth
 def get_books():
     """Get all books with optional filters."""
     query = Book.query
@@ -30,6 +32,7 @@ def get_books():
 
 
 @books_bp.route('/books/<int:book_id>', methods=['GET'])
+@require_auth
 def get_book(book_id):
     """Get a single book by ID."""
     book = Book.query.get_or_404(book_id)
@@ -37,6 +40,7 @@ def get_book(book_id):
 
 
 @books_bp.route('/books', methods=['POST'])
+@require_auth
 def create_book():
     """Create a new book."""
     data = request.get_json()
@@ -73,6 +77,7 @@ def create_book():
 
 
 @books_bp.route('/books/<int:book_id>', methods=['PUT'])
+@require_auth
 def update_book(book_id):
     """Update an existing book."""
     book = Book.query.get_or_404(book_id)
@@ -109,6 +114,7 @@ def update_book(book_id):
 
 
 @books_bp.route('/books/<int:book_id>', methods=['DELETE'])
+@require_auth
 def delete_book(book_id):
     """Delete a book."""
     book = Book.query.get_or_404(book_id)

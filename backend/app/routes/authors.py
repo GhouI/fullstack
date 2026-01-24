@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
-from flask import Blueprint, jsonify, request, g
+from flask import Blueprint, g, jsonify, request, g
 from app import db
+from app.auth_middleware import require_auth
 from app.models.author import Author
 from app.auth_middleware import require_auth
 import re
@@ -24,6 +25,7 @@ def is_valid_url(url):
     return bool(URL_PATTERN.match(url))
 
 
+@require_auth
 @authors_bp.route('/authors', methods=['GET'])
 @require_auth
 def get_authors():
@@ -32,6 +34,7 @@ def get_authors():
     return jsonify([author.to_dict() for author in authors])
 
 
+@require_auth
 @authors_bp.route('/authors/<uuid:author_id>', methods=['GET'])
 @require_auth
 def get_author(author_id):
@@ -47,6 +50,7 @@ def get_author(author_id):
     return jsonify(author.to_dict())
 
 
+@require_auth
 @authors_bp.route('/authors', methods=['POST'])
 @require_auth
 def create_author():
@@ -81,6 +85,7 @@ def create_author():
     return jsonify(author.to_dict()), 201
 
 
+@require_auth
 @authors_bp.route('/authors/<uuid:author_id>', methods=['PUT'])
 @require_auth
 def update_author(author_id):
@@ -120,6 +125,7 @@ def update_author(author_id):
     return jsonify(author.to_dict())
 
 
+@require_auth
 @authors_bp.route('/authors/<uuid:author_id>', methods=['DELETE'])
 @require_auth
 def delete_author(author_id):
