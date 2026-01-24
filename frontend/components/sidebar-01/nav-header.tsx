@@ -10,7 +10,6 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "@/components/ui/command";
 import { SidebarHeader } from "@/components/ui/sidebar";
 import { useEffect } from "react";
@@ -56,7 +55,7 @@ export function NavHeader({ data }: NavHeaderProps) {
       </SidebarHeader>
 
       <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder="Search everything..." />
+        <CommandInput placeholder="Search..." />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
           <CommandGroup heading="Navigation">
@@ -66,36 +65,9 @@ export function NavHeader({ data }: NavHeaderProps) {
                 key={item.id}
                 onSelect={() => {
                   setOpen(false);
-                }}
-              >
-                <item.icon className="mr-2 h-4 w-4" />
-                <span>{item.title}</span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-          <CommandSeparator className="my-2" />
-          <CommandGroup heading="Library">
-            {data.navCollapsible.library.map((item) => (
-              <CommandItem
-                className="py-2!"
-                key={item.id}
-                onSelect={() => {
-                  setOpen(false);
-                }}
-              >
-                <item.icon className="mr-2 h-4 w-4" />
-                <span>{item.title}</span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-          <CommandSeparator className="my-2" />
-          <CommandGroup heading="My Library">
-            {data.navCollapsible.myLibrary.map((item) => (
-              <CommandItem
-                className="py-2!"
-                key={item.id}
-                onSelect={() => {
-                  setOpen(false);
+                  if (item.url) {
+                    window.location.href = item.url;
+                  }
                 }}
               >
                 <item.icon className="mr-2 h-4 w-4" />
