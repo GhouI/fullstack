@@ -5,6 +5,7 @@ from app.models import Book
 
 
 OPENLIBRARY_SEARCH_URL = "https://openlibrary.org/search.json"
+OPENLIBRARY_COVER_URL = "https://covers.openlibrary.org/b/id/{cover_id}-{size}.jpg"
 
 SUBJECTS = ["fiction", "science", "history", "mystery", "biography"]
 
@@ -52,6 +53,11 @@ def transform_to_book(doc, default_genre):
     if doc.get("author_name"):
         author = doc["author_name"][0]
 
+    # Get cover URL from cover_i (cover ID)
+    cover_url = None
+    if doc.get("cover_i"):
+        cover_url = OPENLIBRARY_COVER_URL.format(cover_id=doc["cover_i"], size="M")
+
     return {
         "title": doc.get("title", "Untitled")[:255],
         "author": author[:255],
@@ -59,6 +65,7 @@ def transform_to_book(doc, default_genre):
         "published_year": doc.get("first_publish_year"),
         "genre": genre,
         "description": description,
+        "cover_url": cover_url,
         "available": True,
     }
 
