@@ -13,9 +13,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { Badge } from "@/components/ui/badge";
 import { libraryService } from "@/lib/services";
 import type { Book, CreateBookRequest } from "@/lib/api";
+
+// ============================================================================
+// Constants
+// ============================================================================
+
+const PAGE_SIZE = 15;
 
 // ============================================================================
 // Types
@@ -37,6 +51,9 @@ export function BooksTable() {
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
   
   // Editing state
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -87,6 +104,7 @@ export function BooksTable() {
       setBooks([created, ...books]);
       setNewBook({ title: "", author: "", genre: "" });
       setIsAdding(false);
+      setCurrentPage(1); // Go to first page to see new book
     } catch (err) {
       console.error("Failed to create book:", err);
     }
@@ -141,7 +159,7 @@ export function BooksTable() {
   };
 
   // ============================================================================
-  // Filtering
+  // Filtering & Pagination
   // ============================================================================
 
   const filteredBooks = books.filter(book => {
@@ -152,6 +170,15 @@ export function BooksTable() {
       (book.genre?.toLowerCase().includes(searchLower) ?? false)
     );
   });
+
+  // Reset to page 1 when search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search]);
+
+  const totalPages = Math.ceil(filteredBooks.length / PAGE_SIZE);
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const paginatedBooks = filteredBooks.slice(startIndex, startIndex + PAGE_SIZE);
 
   // ============================================================================
   // Render
@@ -249,7 +276,7 @@ export function BooksTable() {
             )}
 
             {/* Book Rows */}
-            {filteredBooks.map((book) => (
+            {paginatedBooks.map((book) => (
               <TableRow key={book.id}>
                 <TableCell className="text-muted-foreground">{book.id}</TableCell>
                 
@@ -343,7 +370,7 @@ export function BooksTable() {
             ))}
 
             {/* Empty State */}
-            {filteredBooks.length === 0 && !isAdding && (
+            {paginatedBooks.length === 0 && !isAdding && (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                   {search ? "No books match your search." : "No books yet. Add one!"}
@@ -354,9 +381,43 @@ export function BooksTable() {
         </Table>
       </div>
 
-      {/* Footer */}
-      <div className="text-sm text-muted-foreground">
-        Showing {filteredBooks.length} of {books.length} books
+      {/* Footer with Pagination */}
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">
+          Showing {startIndex + 1}-{Math.min(startIndex + PAGE_SIZE, filteredBooks.length)} of {filteredBooks.length} books
+        </p>
+        
+        {totalPages > 1 && (
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious 
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                />
+              </PaginationItem>
+              
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <PaginationItem key={page}>
+                  <PaginationLink
+                    onClick={() => setCurrentPage(page)}
+                    isActive={currentPage === page}
+                    className="cursor-pointer"
+                  >
+                    {page}
+                  </PaginationLink>
+                </PaginationItem>
+              ))}
+              
+              <PaginationItem>
+                <PaginationNext 
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        )}
       </div>
     </div>
   );
