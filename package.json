@@ -1,6 +1,14 @@
 {
-  "dependencies": {
-    "@types/pg": "^8.16.0",
-    "pg": "^8.17.2"
-  }
+  "name": "fullstack-monorepo",
+  "version": "1.0.0",
+  "description": "Editable Web Table with SQL Backend",
+  "scripts": {
+    "dev": "./dev.sh",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend && flask run --host=0.0.0.0 --port=5000",
+    "install:all": "cd frontend && npm install && cd ../backend && pip install -r requirements.txt"
+  },
+  "keywords": ["fullstack", "nextjs", "flask", "postgresql"],
+  "author": "Abdul",
+  "license": "MIT"
 }
