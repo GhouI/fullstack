@@ -24,7 +24,18 @@ def create_app(config_name='default'):
 
     # Register blueprints
     from app.routes.books import books_bp
+    from app.routes.authors import authors_bp
+    from app.routes.collections import collections_bp
+    from app.routes.reviews import reviews_bp
+    from app.routes.profiles import profiles_bp
+    from app.routes.favourites import favourites_bp
+
     app.register_blueprint(books_bp, url_prefix='/api')
+    app.register_blueprint(authors_bp, url_prefix='/api')
+    app.register_blueprint(collections_bp, url_prefix='/api')
+    app.register_blueprint(reviews_bp, url_prefix='/api')
+    app.register_blueprint(profiles_bp, url_prefix='/api')
+    app.register_blueprint(favourites_bp, url_prefix='/api')
 
     # Health check endpoint
     @app.route('/health')
