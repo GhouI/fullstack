@@ -2,17 +2,14 @@
 
 import { Sidebar, SidebarContent } from "@/components/ui/sidebar";
 import {
-  IconAd2,
-  IconBellRinging,
-  IconCalendar,
-  IconCalendarStats,
-  IconListDetails,
-  IconNews,
-  IconNotebook,
-  IconProgressCheck,
-  IconSettingsCode,
+  IconBook,
+  IconUsers,
+  IconChartBar,
+  IconHeart,
+  IconFolder,
+  IconStar,
 } from "@tabler/icons-react";
-import { LayoutDashboard, Package } from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
 import { NavCollapsible } from "@/components/sidebar-01/nav-collapsible";
 import { NavFooter } from "@/components/sidebar-01/nav-footer";
 import { NavHeader } from "@/components/sidebar-01/nav-header";
@@ -27,98 +24,52 @@ const data: SidebarData = {
   },
   navMain: [
     {
-      id: "overview",
-      title: "Overview",
-      url: "#",
+      id: "dashboard",
+      title: "Dashboard",
+      url: "/dashboard",
       icon: LayoutDashboard,
       isActive: true,
     },
-    {
-      id: "tasks",
-      title: "Tasks",
-      url: "#",
-      icon: IconListDetails,
-    },
-    {
-      id: "meetings",
-      title: "Meetings",
-      url: "#",
-      icon: IconCalendarStats,
-    },
-    {
-      id: "notes",
-      title: "Notes",
-      url: "#",
-      icon: IconNotebook,
-    },
-    {
-      id: "calendar",
-      title: "Calendar",
-      url: "#",
-      icon: IconCalendar,
-    },
-    {
-      id: "completed",
-      title: "Completed",
-      url: "#",
-      icon: IconProgressCheck,
-    },
-    {
-      id: "notifications",
-      title: "Notifications",
-      url: "#",
-      icon: IconBellRinging,
-    },
   ],
   navCollapsible: {
-    favorites: [
+    library: [
       {
-        id: "design",
-        title: "Design",
-        href: "#",
-        color: "bg-green-400 dark:bg-green-300",
+        id: "books",
+        title: "Books",
+        icon: IconBook,
+        href: "/library/books",
       },
       {
-        id: "development",
-        title: "Development",
-        href: "#",
-        color: "bg-blue-400 dark:bg-blue-300",
+        id: "authors",
+        title: "Authors",
+        icon: IconUsers,
+        href: "/library/authors",
       },
       {
-        id: "workshop",
-        title: "Workshop",
-        href: "#",
-        color: "bg-orange-400 dark:bg-orange-300",
-      },
-      {
-        id: "personal",
-        title: "Personal",
-        href: "#",
-        color: "bg-red-400 dark:bg-red-300",
+        id: "stats",
+        title: "Stats",
+        icon: IconChartBar,
+        href: "/library/stats",
       },
     ],
-    teams: [
+    myLibrary: [
       {
-        id: "engineering",
-        title: "Engineering",
-        icon: IconSettingsCode,
+        id: "favourites",
+        title: "Favourites",
+        icon: IconHeart,
+        href: "/my-library/favourites",
       },
       {
-        id: "marketing",
-        title: "Marketing",
-        icon: IconAd2,
-      },
-    ],
-    topics: [
-      {
-        id: "product-updates",
-        title: "Product Updates",
-        icon: Package,
+        id: "collection",
+        title: "Collection",
+        icon: IconFolder,
+        href: "/my-library/collection",
       },
       {
-        id: "company-news",
-        title: "Company News",
-        icon: IconNews,
+        id: "my-reviews",
+        title: "My Reviews",
+        icon: IconStar,
+        href: "/my-library/reviews",
       },
     ],
   },
@@ -131,9 +82,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         <NavMain items={data.navMain} />
         <NavCollapsible
-          favorites={data.navCollapsible.favorites}
-          teams={data.navCollapsible.teams}
-          topics={data.navCollapsible.topics}
+          library={data.navCollapsible.library}
+          myLibrary={data.navCollapsible.myLibrary}
         />
       </SidebarContent>
       <NavFooter user={data.user} />

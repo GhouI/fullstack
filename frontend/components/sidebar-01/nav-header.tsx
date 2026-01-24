@@ -13,7 +13,6 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { SidebarHeader } from "@/components/ui/sidebar";
-import { cn } from "@/lib/utils";
 import { useEffect } from "react";
 import { SidebarData } from "@/components/sidebar-01/types";
 
@@ -75,23 +74,8 @@ export function NavHeader({ data }: NavHeaderProps) {
             ))}
           </CommandGroup>
           <CommandSeparator className="my-2" />
-          <CommandGroup heading="Favorites">
-            {data.navCollapsible.favorites.map((item) => (
-              <CommandItem
-                className="py-2!"
-                key={item.id}
-                onSelect={() => {
-                  setOpen(false);
-                }}
-              >
-                <div className={cn("mr-2 h-3 w-3 rounded-full", item.color)} />
-                <span>{item.title}</span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-          <CommandSeparator className="my-2" />
-          <CommandGroup heading="Teams">
-            {data.navCollapsible.teams.map((item) => (
+          <CommandGroup heading="Library">
+            {data.navCollapsible.library.map((item) => (
               <CommandItem
                 className="py-2!"
                 key={item.id}
@@ -105,8 +89,8 @@ export function NavHeader({ data }: NavHeaderProps) {
             ))}
           </CommandGroup>
           <CommandSeparator className="my-2" />
-          <CommandGroup heading="Topics">
-            {data.navCollapsible.topics.map((item) => (
+          <CommandGroup heading="My Library">
+            {data.navCollapsible.myLibrary.map((item) => (
               <CommandItem
                 className="py-2!"
                 key={item.id}
