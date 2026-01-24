@@ -10,11 +10,20 @@ OPENLIBRARY_COVER_URL = "https://covers.openlibrary.org/b/id/{cover_id}-{size}.j
 SUBJECTS = ["fiction", "science", "history", "mystery", "biography"]
 
 
+SEARCH_FIELDS = [
+    "key", "title", "author_name", "isbn", "first_publish_year",
+    "subject", "first_sentence", "cover_i",
+    "ratings_average", "ratings_count",
+    "want_to_read_count", "currently_reading_count", "already_read_count"
+]
+
+
 def fetch_books_by_subject(subject, limit=10):
     """Fetch books from OpenLibrary API by subject."""
     params = {
         "subject": subject,
         "limit": limit,
+        "fields": ",".join(SEARCH_FIELDS),
     }
 
     try:
@@ -58,6 +67,17 @@ def transform_to_book(doc, default_genre):
     if doc.get("cover_i"):
         cover_url = OPENLIBRARY_COVER_URL.format(cover_id=doc["cover_i"], size="M")
 
+    # Get rating data
+    rating = doc.get("ratings_average")
+    ratings_count = doc.get("ratings_count")
+
+    # Calculate total bookshelved count
+    bookshelved_count = sum([
+        doc.get("want_to_read_count", 0) or 0,
+        doc.get("currently_reading_count", 0) or 0,
+        doc.get("already_read_count", 0) or 0,
+    ])
+
     return {
         "title": doc.get("title", "Untitled")[:255],
         "author": author[:255],
@@ -66,6 +86,9 @@ def transform_to_book(doc, default_genre):
         "genre": genre,
         "description": description,
         "cover_url": cover_url,
+        "rating": rating,
+        "ratings_count": ratings_count,
+        "bookshelved_count": bookshelved_count if bookshelved_count > 0 else None,
         "available": True,
     }
 

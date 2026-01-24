@@ -14,6 +14,9 @@ class Book(db.Model):
     genre = db.Column(db.String(100), nullable=True, index=True)
     description = db.Column(db.Text, nullable=True)
     cover_url = db.Column(db.String(500), nullable=True)
+    rating = db.Column(db.Float, nullable=True)
+    ratings_count = db.Column(db.Integer, nullable=True)
+    bookshelved_count = db.Column(db.Integer, nullable=True)
     available = db.Column(db.Boolean, default=True, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(
@@ -34,6 +37,9 @@ class Book(db.Model):
             'genre': self.genre,
             'description': self.description,
             'cover_url': self.cover_url,
+            'rating': self.rating,
+            'ratings_count': self.ratings_count,
+            'bookshelved_count': self.bookshelved_count,
             'available': self.available,
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'updated_at': self.updated_at.isoformat() if self.updated_at else None
