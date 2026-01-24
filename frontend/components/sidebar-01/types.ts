@@ -14,18 +14,7 @@ export interface User {
   avatar: string;
 }
 
-export interface LibraryItem {
-  id: string;
-  title: string;
-  icon: ElementType;
-  href: string;
-}
-
 export interface SidebarData {
   user: User;
   navMain: NavItem[];
-  navCollapsible: {
-    library: LibraryItem[];
-    myLibrary: LibraryItem[];
-  };
 }
