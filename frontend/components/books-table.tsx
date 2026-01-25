@@ -4,7 +4,13 @@ import { useEffect, useState, useMemo } from "react";
 import { Plus, Pencil, Trash2, Check, X, Loader2, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -72,7 +78,7 @@ export function BooksTable() {
   
   // Filtering
   const [search, setSearch] = useState("");
-  const [genreFilter, setGenreFilter] = useState<string>("all");
+  const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const [authorFilter, setAuthorFilter] = useState<string>("all");
   
   // Editing state
@@ -140,9 +146,9 @@ export function BooksTable() {
       );
     }
 
-    // Genre filter
-    if (genreFilter !== "all") {
-      result = result.filter(book => book.genre === genreFilter);
+    // Genre filter (multi-select)
+    if (selectedGenres.length > 0) {
+      result = result.filter(book => book.genre && selectedGenres.includes(book.genre));
     }
 
     // Author filter
@@ -181,7 +187,16 @@ export function BooksTable() {
   // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, genreFilter, authorFilter]);
+  }, [search, selectedGenres, authorFilter]);
+
+  // Toggle genre selection
+  const toggleGenre = (genre: string) => {
+    setSelectedGenres(prev =>
+      prev.includes(genre)
+        ? prev.filter(g => g !== genre)
+        : [...prev, genre]
+    );
+  };
 
   const totalPages = Math.ceil(filteredAndSortedBooks.length / PAGE_SIZE);
   const startIndex = (currentPage - 1) * PAGE_SIZE;
@@ -335,17 +350,46 @@ export function BooksTable() {
           className="w-64"
         />
         
-        <Select value={genreFilter} onValueChange={setGenreFilter}>
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="Genre" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Genres</SelectItem>
-            {genres.map(genre => (
-              <SelectItem key={genre} value={genre}>{genre}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="w-48 justify-start">
+              {selectedGenres.length === 0 
+                ? "All Genres" 
+                : selectedGenres.length === 1
+                  ? selectedGenres[0]
+                  : `${selectedGenres.length} genres`}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-48 p-2" align="start">
+            <div className="space-y-2">
+              {selectedGenres.length > 0 && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="w-full justify-start text-muted-foreground"
+                  onClick={() => setSelectedGenres([])}
+                >
+                  Clear all
+                </Button>
+              )}
+              {genres.map(genre => (
+                <div key={genre} className="flex items-center space-x-2">
+                  <Checkbox
+                    id={`genre-${genre}`}
+                    checked={selectedGenres.includes(genre)}
+                    onCheckedChange={() => toggleGenre(genre)}
+                  />
+                  <label
+                    htmlFor={`genre-${genre}`}
+                    className="text-sm cursor-pointer flex-1"
+                  >
+                    {genre}
+                  </label>
+                </div>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
 
         <Select value={authorFilter} onValueChange={setAuthorFilter}>
           <SelectTrigger className="w-48">
@@ -556,7 +600,7 @@ export function BooksTable() {
             {paginatedBooks.length === 0 && !isAdding && (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                  {search || genreFilter !== "all" || authorFilter !== "all" 
+                  {search || selectedGenres.length > 0 || authorFilter !== "all" 
                     ? "No books match your filters." 
                     : "No books yet. Add one!"}
                 </TableCell>
