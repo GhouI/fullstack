@@ -1,14 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, Check, X, Loader2 } from "lucide-react";
+import { useEffect, useState, useMemo } from "react";
+import { Plus, Pencil, Trash2, Check, X, Loader2, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -43,6 +51,9 @@ interface EditingBook {
   published_year: string;
 }
 
+type SortField = "title" | "author" | "genre" | "published_year" | "rating";
+type SortDirection = "asc" | "desc" | null;
+
 // ============================================================================
 // Component
 // ============================================================================
@@ -55,6 +66,15 @@ export function BooksTable() {
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   
+  // Sorting
+  const [sortField, setSortField] = useState<SortField | null>(null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>(null);
+  
+  // Filtering
+  const [search, setSearch] = useState("");
+  const [genreFilter, setGenreFilter] = useState<string>("all");
+  const [authorFilter, setAuthorFilter] = useState<string>("all");
+  
   // Editing state
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingBook, setEditingBook] = useState<EditingBook | null>(null);
@@ -66,9 +86,6 @@ export function BooksTable() {
     author: "",
     genre: "",
   });
-
-  // Search
-  const [search, setSearch] = useState("");
 
   // ============================================================================
   // Data Fetching
@@ -93,6 +110,132 @@ export function BooksTable() {
   }, []);
 
   // ============================================================================
+  // Derived Data: Unique values for filters
+  // ============================================================================
+
+  const genres = useMemo(() => {
+    const uniqueGenres = new Set(books.map(b => b.genre).filter(Boolean) as string[]);
+    return Array.from(uniqueGenres).sort();
+  }, [books]);
+
+  const authors = useMemo(() => {
+    const uniqueAuthors = new Set(books.map(b => b.author));
+    return Array.from(uniqueAuthors).sort();
+  }, [books]);
+
+  // ============================================================================
+  // Filtering, Sorting, Pagination
+  // ============================================================================
+
+  const filteredAndSortedBooks = useMemo(() => {
+    let result = [...books];
+
+    // Search filter
+    if (search) {
+      const searchLower = search.toLowerCase();
+      result = result.filter(book =>
+        book.title.toLowerCase().includes(searchLower) ||
+        book.author.toLowerCase().includes(searchLower) ||
+        (book.genre?.toLowerCase().includes(searchLower) ?? false)
+      );
+    }
+
+    // Genre filter
+    if (genreFilter !== "all") {
+      result = result.filter(book => book.genre === genreFilter);
+    }
+
+    // Author filter
+    if (authorFilter !== "all") {
+      result = result.filter(book => book.author === authorFilter);
+    }
+
+    // Sorting
+    if (sortField && sortDirection) {
+      result.sort((a, b) => {
+        let aVal = a[sortField];
+        let bVal = b[sortField];
+
+        // Handle nulls
+        if (aVal == null) return sortDirection === "asc" ? 1 : -1;
+        if (bVal == null) return sortDirection === "asc" ? -1 : 1;
+
+        // Compare
+        if (typeof aVal === "string" && typeof bVal === "string") {
+          return sortDirection === "asc" 
+            ? aVal.localeCompare(bVal)
+            : bVal.localeCompare(aVal);
+        }
+
+        if (typeof aVal === "number" && typeof bVal === "number") {
+          return sortDirection === "asc" ? aVal - bVal : bVal - aVal;
+        }
+
+        return 0;
+      });
+    }
+
+    return result;
+  }, [books, search, genreFilter, authorFilter, sortField, sortDirection]);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, genreFilter, authorFilter]);
+
+  const totalPages = Math.ceil(filteredAndSortedBooks.length / PAGE_SIZE);
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const paginatedBooks = filteredAndSortedBooks.slice(startIndex, startIndex + PAGE_SIZE);
+
+  // ============================================================================
+  // Aggregation Stats
+  // ============================================================================
+
+  const aggregation = useMemo(() => {
+    const filtered = filteredAndSortedBooks;
+    const totalBooks = filtered.length;
+    const uniqueAuthors = new Set(filtered.map(b => b.author)).size;
+    const uniqueGenres = new Set(filtered.map(b => b.genre).filter(Boolean)).size;
+    
+    const booksWithYear = filtered.filter(b => b.published_year);
+    const avgYear = booksWithYear.length > 0
+      ? Math.round(booksWithYear.reduce((sum, b) => sum + (b.published_year || 0), 0) / booksWithYear.length)
+      : null;
+
+    const booksWithRating = filtered.filter(b => b.rating);
+    const avgRating = booksWithRating.length > 0
+      ? (booksWithRating.reduce((sum, b) => sum + (b.rating || 0), 0) / booksWithRating.length).toFixed(1)
+      : null;
+
+    return { totalBooks, uniqueAuthors, uniqueGenres, avgYear, avgRating };
+  }, [filteredAndSortedBooks]);
+
+  // ============================================================================
+  // Sorting Handler
+  // ============================================================================
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      // Cycle: asc -> desc -> null
+      if (sortDirection === "asc") {
+        setSortDirection("desc");
+      } else if (sortDirection === "desc") {
+        setSortField(null);
+        setSortDirection(null);
+      }
+    } else {
+      setSortField(field);
+      setSortDirection("asc");
+    }
+  };
+
+  const SortIcon = ({ field }: { field: SortField }) => {
+    if (sortField !== field) return <ArrowUpDown className="h-4 w-4 ml-1 opacity-50" />;
+    if (sortDirection === "asc") return <ArrowUp className="h-4 w-4 ml-1" />;
+    return <ArrowDown className="h-4 w-4 ml-1" />;
+  };
+
+  // ============================================================================
   // CRUD Operations
   // ============================================================================
 
@@ -104,7 +247,7 @@ export function BooksTable() {
       setBooks([created, ...books]);
       setNewBook({ title: "", author: "", genre: "" });
       setIsAdding(false);
-      setCurrentPage(1); // Go to first page to see new book
+      setCurrentPage(1);
     } catch (err) {
       console.error("Failed to create book:", err);
     }
@@ -159,28 +302,6 @@ export function BooksTable() {
   };
 
   // ============================================================================
-  // Filtering & Pagination
-  // ============================================================================
-
-  const filteredBooks = books.filter(book => {
-    const searchLower = search.toLowerCase();
-    return (
-      book.title.toLowerCase().includes(searchLower) ||
-      book.author.toLowerCase().includes(searchLower) ||
-      (book.genre?.toLowerCase().includes(searchLower) ?? false)
-    );
-  });
-
-  // Reset to page 1 when search changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search]);
-
-  const totalPages = Math.ceil(filteredBooks.length / PAGE_SIZE);
-  const startIndex = (currentPage - 1) * PAGE_SIZE;
-  const paginatedBooks = filteredBooks.slice(startIndex, startIndex + PAGE_SIZE);
-
-  // ============================================================================
   // Render
   // ============================================================================
 
@@ -205,14 +326,41 @@ export function BooksTable() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+      {/* Header: Search + Filters + Add */}
+      <div className="flex flex-wrap items-center gap-4">
         <Input
           placeholder="Search books..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="max-w-sm"
+          className="w-64"
         />
+        
+        <Select value={genreFilter} onValueChange={setGenreFilter}>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Genre" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Genres</SelectItem>
+            {genres.map(genre => (
+              <SelectItem key={genre} value={genre}>{genre}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={authorFilter} onValueChange={setAuthorFilter}>
+          <SelectTrigger className="w-48">
+            <SelectValue placeholder="Author" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Authors</SelectItem>
+            {authors.map(author => (
+              <SelectItem key={author} value={author}>{author}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <div className="flex-1" />
+        
         <Button onClick={() => setIsAdding(true)} disabled={isAdding}>
           <Plus className="h-4 w-4 mr-2" />
           Add Book
@@ -225,11 +373,46 @@ export function BooksTable() {
           <TableHeader>
             <TableRow>
               <TableHead className="w-[50px]">ID</TableHead>
-              <TableHead>Title</TableHead>
-              <TableHead>Author</TableHead>
-              <TableHead>Genre</TableHead>
-              <TableHead className="w-[80px]">Year</TableHead>
-              <TableHead className="w-[80px]">Rating</TableHead>
+              <TableHead 
+                className="cursor-pointer hover:bg-muted/50"
+                onClick={() => handleSort("title")}
+              >
+                <div className="flex items-center">
+                  Title <SortIcon field="title" />
+                </div>
+              </TableHead>
+              <TableHead 
+                className="cursor-pointer hover:bg-muted/50"
+                onClick={() => handleSort("author")}
+              >
+                <div className="flex items-center">
+                  Author <SortIcon field="author" />
+                </div>
+              </TableHead>
+              <TableHead 
+                className="cursor-pointer hover:bg-muted/50"
+                onClick={() => handleSort("genre")}
+              >
+                <div className="flex items-center">
+                  Genre <SortIcon field="genre" />
+                </div>
+              </TableHead>
+              <TableHead 
+                className="w-[80px] cursor-pointer hover:bg-muted/50"
+                onClick={() => handleSort("published_year")}
+              >
+                <div className="flex items-center">
+                  Year <SortIcon field="published_year" />
+                </div>
+              </TableHead>
+              <TableHead 
+                className="w-[80px] cursor-pointer hover:bg-muted/50"
+                onClick={() => handleSort("rating")}
+              >
+                <div className="flex items-center">
+                  Rating <SortIcon field="rating" />
+                </div>
+              </TableHead>
               <TableHead className="w-[100px] text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -373,18 +556,37 @@ export function BooksTable() {
             {paginatedBooks.length === 0 && !isAdding && (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                  {search ? "No books match your search." : "No books yet. Add one!"}
+                  {search || genreFilter !== "all" || authorFilter !== "all" 
+                    ? "No books match your filters." 
+                    : "No books yet. Add one!"}
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
+
+          {/* Aggregation Footer */}
+          <TableFooter>
+            <TableRow className="bg-muted/50">
+              <TableCell className="font-medium">Total</TableCell>
+              <TableCell className="font-medium">{aggregation.totalBooks} books</TableCell>
+              <TableCell>{aggregation.uniqueAuthors} authors</TableCell>
+              <TableCell>{aggregation.uniqueGenres} genres</TableCell>
+              <TableCell>{aggregation.avgYear ? `~${aggregation.avgYear}` : "-"}</TableCell>
+              <TableCell>
+                {aggregation.avgRating ? (
+                  <span className="text-amber-500">★ {aggregation.avgRating}</span>
+                ) : "-"}
+              </TableCell>
+              <TableCell />
+            </TableRow>
+          </TableFooter>
         </Table>
       </div>
 
       {/* Footer with Pagination */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          Showing {startIndex + 1}-{Math.min(startIndex + PAGE_SIZE, filteredBooks.length)} of {filteredBooks.length} books
+          Showing {filteredAndSortedBooks.length > 0 ? startIndex + 1 : 0}-{Math.min(startIndex + PAGE_SIZE, filteredAndSortedBooks.length)} of {filteredAndSortedBooks.length} books
         </p>
         
         {totalPages > 1 && (
