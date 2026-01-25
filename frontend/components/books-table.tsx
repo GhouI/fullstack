@@ -12,13 +12,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Table,
   TableBody,
   TableCell,
@@ -79,7 +72,10 @@ export function BooksTable() {
   // Filtering
   const [search, setSearch] = useState("");
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
-  const [authorFilter, setAuthorFilter] = useState<string>("all");
+  const [selectedAuthors, setSelectedAuthors] = useState<string[]>([]);
+  const [authorSearch, setAuthorSearch] = useState("");
+  const [authorPage, setAuthorPage] = useState(1);
+  const AUTHORS_PER_PAGE = 10;
   
   // Editing state
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -151,9 +147,9 @@ export function BooksTable() {
       result = result.filter(book => book.genre && selectedGenres.includes(book.genre));
     }
 
-    // Author filter
-    if (authorFilter !== "all") {
-      result = result.filter(book => book.author === authorFilter);
+    // Author filter (multi-select)
+    if (selectedAuthors.length > 0) {
+      result = result.filter(book => selectedAuthors.includes(book.author));
     }
 
     // Sorting
@@ -187,7 +183,7 @@ export function BooksTable() {
   // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, selectedGenres, authorFilter]);
+  }, [search, selectedGenres, selectedAuthors]);
 
   // Toggle genre selection
   const toggleGenre = (genre: string) => {
@@ -197,6 +193,32 @@ export function BooksTable() {
         : [...prev, genre]
     );
   };
+
+  // Toggle author selection
+  const toggleAuthor = (author: string) => {
+    setSelectedAuthors(prev =>
+      prev.includes(author)
+        ? prev.filter(a => a !== author)
+        : [...prev, author]
+    );
+  };
+
+  // Filtered and paginated authors for dropdown
+  const filteredAuthors = useMemo(() => {
+    if (!authorSearch) return authors;
+    return authors.filter(a => a.toLowerCase().includes(authorSearch.toLowerCase()));
+  }, [authors, authorSearch]);
+
+  const totalAuthorPages = Math.ceil(filteredAuthors.length / AUTHORS_PER_PAGE);
+  const paginatedAuthors = filteredAuthors.slice(
+    (authorPage - 1) * AUTHORS_PER_PAGE,
+    authorPage * AUTHORS_PER_PAGE
+  );
+
+  // Reset author pagination when search changes
+  useEffect(() => {
+    setAuthorPage(1);
+  }, [authorSearch]);
 
   const totalPages = Math.ceil(filteredAndSortedBooks.length / PAGE_SIZE);
   const startIndex = (currentPage - 1) * PAGE_SIZE;
@@ -391,17 +413,84 @@ export function BooksTable() {
           </PopoverContent>
         </Popover>
 
-        <Select value={authorFilter} onValueChange={setAuthorFilter}>
-          <SelectTrigger className="w-48">
-            <SelectValue placeholder="Author" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Authors</SelectItem>
-            {authors.map(author => (
-              <SelectItem key={author} value={author}>{author}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="w-48 justify-start">
+              {selectedAuthors.length === 0 
+                ? "All Authors" 
+                : selectedAuthors.length === 1
+                  ? selectedAuthors[0]
+                  : `${selectedAuthors.length} authors`}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-64 p-2" align="start">
+            <div className="space-y-2">
+              {/* Search */}
+              <Input
+                placeholder="Search authors..."
+                value={authorSearch}
+                onChange={(e) => setAuthorSearch(e.target.value)}
+                className="h-8"
+              />
+              
+              {/* Clear button */}
+              {selectedAuthors.length > 0 && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="w-full justify-start text-muted-foreground"
+                  onClick={() => setSelectedAuthors([])}
+                >
+                  Clear all ({selectedAuthors.length})
+                </Button>
+              )}
+              
+              {/* Authors list */}
+              <div className="max-h-48 space-y-1">
+                {paginatedAuthors.map(author => (
+                  <div key={author} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`author-${author}`}
+                      checked={selectedAuthors.includes(author)}
+                      onCheckedChange={() => toggleAuthor(author)}
+                    />
+                    <label
+                      htmlFor={`author-${author}`}
+                      className="text-sm cursor-pointer flex-1 truncate"
+                    >
+                      {author}
+                    </label>
+                  </div>
+                ))}
+              </div>
+
+              {/* Pagination */}
+              {totalAuthorPages > 1 && (
+                <div className="flex items-center justify-between pt-2 border-t">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setAuthorPage(p => Math.max(1, p - 1))}
+                    disabled={authorPage === 1}
+                  >
+                    Prev
+                  </Button>
+                  <span className="text-xs text-muted-foreground">
+                    {authorPage}/{totalAuthorPages}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setAuthorPage(p => Math.min(totalAuthorPages, p + 1))}
+                    disabled={authorPage === totalAuthorPages}
+                  >
+                    Next
+                  </Button>
+                </div>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
 
         <div className="flex-1" />
         
@@ -600,7 +689,7 @@ export function BooksTable() {
             {paginatedBooks.length === 0 && !isAdding && (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                  {search || selectedGenres.length > 0 || authorFilter !== "all" 
+                  {search || selectedGenres.length > 0 || selectedAuthors.length > 0 
                     ? "No books match your filters." 
                     : "No books yet. Add one!"}
                 </TableCell>
