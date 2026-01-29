@@ -46,6 +46,7 @@ node_modules/
 # node-waf configuration
 .npm
 npm-debug.log*
+.claude
 .nuxt
 # Nuxt.js build / generate output
 .nyc_output
