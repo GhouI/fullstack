@@ -5,9 +5,32 @@ import {
   NotFoundError,
   ConflictError,
   NetworkError,
-} from './errors';
+} from "./errors";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+
+/**
+ * Get session token from cookie (client-side only)
+ */
+function getSessionToken(): string | null {
+  if (typeof document === "undefined") return null;
+
+  const cookies = document.cookie.split(";");
+  for (const cookie of cookies) {
+    const trimmed = cookie.trim();
+    const eqIndex = trimmed.indexOf("=");
+    if (eqIndex === -1) continue;
+
+    const name = trimmed.slice(0, eqIndex);
+    const value = trimmed.slice(eqIndex + 1);
+
+    if (name === "better-auth.session_token") {
+      return decodeURIComponent(value);
+    }
+  }
+  return null;
+}
 
 /**
  * Core API client with typed methods and automatic error handling
@@ -50,16 +73,24 @@ class ApiClient {
   private async request<T>(
     method: string,
     path: string,
-    body?: unknown
+    body?: unknown,
   ): Promise<T> {
     const url = `${this.baseUrl}${path}`;
 
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+
+    // Add session token to Authorization header for cross-origin requests
+    const sessionToken = getSessionToken();
+    if (sessionToken) {
+      headers["Authorization"] = `Bearer ${sessionToken}`;
+    }
+
     const options: RequestInit = {
       method,
-      credentials: 'include', // Send session cookies
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      credentials: "include",
+      headers,
     };
 
     if (body !== undefined) {
@@ -71,7 +102,7 @@ class ApiClient {
       response = await fetch(url, options);
     } catch (error) {
       throw new NetworkError(
-        error instanceof Error ? error.message : 'Network request failed'
+        error instanceof Error ? error.message : "Network request failed",
       );
     }
 
@@ -91,28 +122,28 @@ class ApiClient {
    * GET request
    */
   async get<T>(path: string): Promise<T> {
-    return this.request<T>('GET', path);
+    return this.request<T>("GET", path);
   }
 
   /**
    * POST request
    */
   async post<T>(path: string, body?: unknown): Promise<T> {
-    return this.request<T>('POST', path, body);
+    return this.request<T>("POST", path, body);
   }
 
   /**
    * PUT request
    */
   async put<T>(path: string, body?: unknown): Promise<T> {
-    return this.request<T>('PUT', path, body);
+    return this.request<T>("PUT", path, body);
   }
 
   /**
    * DELETE request
    */
   async delete<T>(path: string): Promise<T> {
-    return this.request<T>('DELETE', path);
+    return this.request<T>("DELETE", path);
   }
 }
 

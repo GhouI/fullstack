@@ -7,13 +7,13 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
-echo -e "${BLUE}🚀 Starting Fullstack Development Server${NC}"
+echo -e "${BLUE}Starting Fullstack Development Server${NC}"
 echo ""
 
 # Cleanup function
 cleanup() {
     echo ""
-    echo -e "${YELLOW}⏹️  Shutting down...${NC}"
+    echo -e "${YELLOW}Shutting down...${NC}"
     kill $BACKEND_PID $FRONTEND_PID 2>/dev/null
     exit 0
 }
@@ -24,7 +24,7 @@ trap cleanup SIGINT SIGTERM
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # Start Backend (Flask)
-echo -e "${GREEN}📦 Starting Backend (Flask) on port 5000...${NC}"
+echo -e "${GREEN}Starting Backend (Flask) on port 5000...${NC}"
 cd "$SCRIPT_DIR/backend"
 
 # Setup venv if needed
@@ -46,7 +46,7 @@ cd "$SCRIPT_DIR"
 sleep 3
 
 # Start Frontend (Next.js)
-echo -e "${GREEN}⚛️  Starting Frontend (Next.js) on port 3000...${NC}"
+echo -e "${GREEN}Starting Frontend (Next.js) on port 3000...${NC}"
 cd "$SCRIPT_DIR/frontend"
 npm install --silent 2>/dev/null
 npm run dev &
@@ -55,7 +55,7 @@ cd "$SCRIPT_DIR"
 
 echo ""
 echo -e "${BLUE}═══════════════════════════════════════════${NC}"
-echo -e "${GREEN}✅ Services running:${NC}"
+echo -e "${GREEN}Services running:${NC}"
 echo -e "   Frontend: ${YELLOW}http://localhost:3000${NC}"
 echo -e "   Backend:  ${YELLOW}http://localhost:5000${NC}"
 echo -e "   API:      ${YELLOW}http://localhost:5000/api/books${NC}"

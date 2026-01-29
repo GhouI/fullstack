@@ -18,3 +18,10 @@ export interface SidebarData {
   user: User;
   navMain: NavItem[];
 }
+
+export interface LibraryItem {
+  id: string;
+  title: string;
+  icon: ElementType;
+  href: string;
+}

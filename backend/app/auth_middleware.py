@@ -16,6 +16,14 @@ def get_session_token():
         if auth_header and auth_header.startswith('Bearer '):
             token = auth_header[7:]
 
+    if not token:
+        return None
+
+    # better-auth cookie format is "<token>.<signature>"
+    # We only need the token part for database lookup
+    if '.' in token:
+        token = token.split('.')[0]
+
     return token
 
 
