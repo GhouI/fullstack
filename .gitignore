@@ -1,5 +1,7 @@
 
 backend/.env
+take_home.zip
+*.zip
 backend/venv/
 bower_components
 # Bower dependency directory (https://bower.io/)
